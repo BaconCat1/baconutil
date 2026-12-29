@@ -30,6 +30,10 @@ impl Atlas {
         if !self.font_ready {
             self.font_ready = upload_font(host);
         }
+        let palette = *self.palette.get_or_insert_with(|| {
+            let blocks = host.block_states();
+            palette::load(|packed| blocks.map_color_rgba(packed))
+        });
         let view = self.viewport();
         let Viewport {
             anchor: center,
@@ -83,7 +87,7 @@ impl Atlas {
                         let color = if self.band.is_some() && pixel == 1 {
                             [19, 18, 22, 255]
                         } else {
-                            rgba(pixel)
+                            palette[pixel as usize]
                         };
                         pixels[offset..offset + 4].copy_from_slice(&color);
                     }
@@ -99,42 +103,4 @@ impl Atlas {
         self.uploaded_view = self.texture_ready.then_some(view);
         self.texture_dirty = retry;
     }
-}
-
-// Same order as MapColor in horizon-items/blocks.rs
-const MAP_COLORS: [u32; 62] = [
-    0, 8368696, 16247203, 13092807, 16711680, 10526975, 10987431, 31744, 16777215, 10791096,
-    9923917, 7368816, 4210943, 9402184, 16776437, 14188339, 11685080, 6724056, 15066419, 8375321,
-    15892389, 5000268, 10066329, 5013401, 8339378, 3361970, 6704179, 6717235, 10040115, 1644825,
-    16445005, 6085589, 4882687, 55610, 8476209, 7340544, 13742497, 10441252, 9787244, 7367818,
-    12223780, 6780213, 10505550, 3746083, 8874850, 5725276, 8014168, 4996700, 4993571, 5001770,
-    9321518, 2430480, 12398641, 9715553, 6035741, 1474182, 3837580, 5647422, 1356933, 6579300,
-    14200723, 8365974,
-];
-
-fn rgba(p: u8) -> [u8; 4] {
-    let rgb = match p >> 2 {
-        0 => 0x384050,
-        4 => 0xff7915,
-        35 => 0xad4c46,
-        1 => 0x88b85b,
-        2 => 0xefe2ad,
-        62 => 0x79a48a,
-        63 => 0x406956,
-        7 => 0x497c38,
-
-        k => MAP_COLORS.get(k as usize).copied().unwrap_or(0x777777),
-    };
-    let shade = (p & 3) as usize;
-    if p >> 2 == 12 {
-        return [
-            [43, 65, 123, 255],
-            [54, 82, 146, 255],
-            [74, 105, 167, 255],
-            [103, 144, 193, 255],
-        ][shade];
-    }
-    let light = [132, 179, 223, 255][shade];
-    let ch = |s: u32| (((rgb >> s) & 255) * light / 255) as u8;
-    [ch(16), ch(8), ch(0), 255]
 }

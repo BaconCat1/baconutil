@@ -1,6 +1,7 @@
 use super::*;
 mod controls;
 mod font;
+mod palette;
 mod render;
 mod storage;
 mod texture;
@@ -42,6 +43,8 @@ struct Atlas {
     priority_chunk: Option<GridPosition>,
     world: String,
     local: bool,
+    caves_allowed: bool,
+    palette: Option<palette::Palette>,
     dim: String,
     tile_folder: String,
     band: Option<i32>,
@@ -90,7 +93,11 @@ pub fn open() -> bool {
 pub fn close() {
     let mut map = atlas();
     map.open = false;
-    map.layer = Layer::Auto;
+    map.layer = if map.caves_allowed {
+        Layer::Auto
+    } else {
+        Layer::Surface
+    };
     map.options = false;
     map.drag = None;
 }
@@ -118,9 +125,22 @@ pub fn disconnect(host: &dyn ClientHost) {
     *map = Atlas::default();
 }
 
-pub fn scan_caves(dim: &str, mut sample: impl FnMut(GridPosition, i32) -> Option<[u8; 256]>) {
+pub fn scan_caves(
+    dim: &str,
+    private_world: bool,
+    mut sample: impl FnMut(GridPosition, i32) -> Option<[u8; 256]>,
+) {
     let mut map = atlas();
-    if map.dim != dim || map.band.is_none() {
+    let allowed = crate::caves::allowed(map.local, private_world, map.dim == dim);
+    if allowed != map.caves_allowed {
+        map.caves_allowed = allowed;
+        map.layer = if allowed { Layer::Auto } else { Layer::Surface };
+        map.auto_top = None;
+        map.last_switch = 0;
+        map.cave_work.clear();
+        map.sampled.clear();
+    }
+    if !allowed || map.band.is_none() {
         return;
     }
     for key in std::mem::take(&mut map.cave_work) {
@@ -192,6 +212,7 @@ pub fn tick(host: &mut dyn ClientHost) {
             writer: map.writer.take(),
             tile_folder: tile_folder(local, &world, &dim),
             local,
+            layer: Layer::Surface,
             world,
             dim,
             ..Default::default()
@@ -231,7 +252,10 @@ impl Atlas {
         let y = self.feet;
         let [x, z] = self.player;
         let nether = self.dim == "minecraft:the_nether";
-        if nether {
+        if !self.caves_allowed {
+            self.layer = Layer::Surface;
+            self.auto_top = None;
+        } else if nether {
             self.auto_top = (y < 128).then_some((y + 4).min(127));
         } else if (self.tick == 1 || self.tick % 4 == 0)
             && let Some(top) = detect_cave_ceiling(host, level, [x, y, z])

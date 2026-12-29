@@ -10,7 +10,8 @@ fn cave_scan(result: (), game: &Game<'_>) {
     });
 
     // Read the palette directly so we don't call the host for every block
-    mod_baconutil::scan_caves(game.dim.id(), |[chunk_x, chunk_z], y| {
+    let private_world = !game.is_multiplayer_server() && !game.has_split_players();
+    mod_baconutil::scan_caves(game.dim.id(), private_world, |[chunk_x, chunk_z], y| {
         let chunk = game.world.chunks.get(&(chunk_x, chunk_z))?;
         let facts = game.res.facts();
         Some(mod_baconutil::caves::scan(

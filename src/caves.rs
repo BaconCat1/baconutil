@@ -1,3 +1,7 @@
+pub fn allowed(owns_world: bool, private_world: bool, same_dimension: bool) -> bool {
+    owns_world && private_world && same_dimension
+}
+
 // Don't swap layers on every stair
 pub fn band(y: i32, previous: Option<i32>) -> i32 {
     previous

@@ -131,3 +131,26 @@ fn adjusting_one_control_preserves_other_settings() {
     assert!(prefs.rotate_map && prefs.cave_zoom);
     assert!(!prefs.on(AutoClick));
 }
+
+#[path = "maps/palette.rs"]
+mod palette;
+
+#[test]
+fn caves_require_a_private_world_owned_by_this_client() {
+    assert!(caves::allowed(true, true, true));
+    assert!(!caves::allowed(false, true, true));
+    assert!(!caves::allowed(true, false, true));
+    assert!(!caves::allowed(false, false, true));
+    assert!(!caves::allowed(true, true, false));
+}
+
+#[test]
+fn map_colors_come_from_the_host() {
+    let palette = palette::load(|packed| {
+        assert_eq!(packed & 3, 2);
+        Some([packed >> 2, 101, 202, 255])
+    });
+    assert_eq!(palette[3 * 4 + 3], [3, 101, 202, 255]);
+    assert_eq!(palette[61 * 4 + 3], [61, 101, 202, 255]);
+    assert_eq!(palette::load(|_| None)[3 * 4 + 3], [119, 119, 119, 255]);
+}

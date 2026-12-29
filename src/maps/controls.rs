@@ -62,8 +62,10 @@ impl Atlas {
                 [width - side, height - (9 - i) as f32 * side, side, side],
             ));
         }
-        buttons.push((LayerMode, [0., height - 2. * side, side, side]));
-        if matches!(self.layer, Layer::Manual(_)) {
+        if self.caves_allowed {
+            buttons.push((LayerMode, [0., height - 2. * side, side, side]));
+        }
+        if self.caves_allowed && matches!(self.layer, Layer::Manual(_)) {
             buttons.push((Up, [0., height - 4. * side, side, side]));
             buttons.push((Down, [0., height - 3. * side, side, side]));
         }
@@ -96,6 +98,7 @@ impl Atlas {
                 self.center = self.location;
             }
             Close => data().close = true,
+            LayerMode | Up | Down if !self.caves_allowed => return,
             LayerMode => {
                 self.layer = match self.layer {
                     Layer::Auto => Layer::Surface,

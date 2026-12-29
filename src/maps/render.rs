@@ -4,7 +4,7 @@ use super::*;
 pub fn draw(host: &dyn ClientHost, draw: &mut dyn DrawContext, mouse: Option<[f32; 2]>) {
     let full = mouse.is_some();
     let mut map = atlas();
-    if map.open != full || map.world.is_empty() {
+    if map.open != full || map.world.is_empty() || (map.band.is_some() && !map.caves_allowed) {
         return;
     }
     let [screen_width, screen_height] = draw.size();
