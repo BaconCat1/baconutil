@@ -1,0 +1,13 @@
+/target/
+/.horizon/
+*.hmod
+.DS_Store
+.env
+.env.*
+/.idea/
+/.vscode/
+/config/
+/horizon-mod-data/
+/logs/
+/saves/
+*.log

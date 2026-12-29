@@ -1,0 +1,68 @@
+id = "baconutil"
+name = "baconutil"
+version = "0.6.1"
+description = "Auto Clicker, AntiPause, freecam, maps and a bunch of other stuff"
+authors = ["BaconCat1"]
+license = "GPL-3.0-only"
+api = "0.2"
+side = "client"
+capabilities = ["registries"]
+
+[native]
+game = "26.4.1"
+horizon = "a397caeaceaf33013856fcc42e439022effa5edb"
+mixins = "4b21053b491513f3991272cca1898e39889de06c"
+
+[[native.mixin]]
+id = "session_light"
+target = "horizon_client::game::options::Game<'_>::hold_fullbright"
+kind = "RETURN"
+helper = "src/mixins/light.rs"
+bindings = [{ name = "result", ty = "()", value = "$value" }, { name = "game", ty = "&mut Game<'_>", value = "&mut *self" }]
+
+[[native.mixin]]
+id = "freecam_motion"
+target = "horizon_client::game::native_hooks::movement_input::Game<'_>::mod_movement_keys"
+kind = "RETURN"
+helper = "src/mixins/movement.rs"
+bindings = [{ name = "keys", ty = "horizon_client::sprint::Keys", value = "$value" }]
+
+[[native.mixin]]
+id = "zoom_lens"
+target = "horizon_client::game::fov::Game<'_>::fov_degrees"
+kind = "RETURN"
+helper = "src/mixins/zoom.rs"
+bindings = [{ name = "degrees", ty = "f32", value = "$value" }]
+
+[[native.mixin]]
+id = "cave_scan"
+target = "horizon_client::game::render_tick::Game<'_>::tick_frame_visuals"
+kind = "RETURN"
+helper = "src/mixins/caves.rs"
+bindings = [{ name = "result", ty = "()", value = "$value" }, { name = "game", ty = "&Game<'_>", value = "&*self" }]
+
+[[native.mixin]]
+id = "minimap_rotation"
+target = "horizon_client::game::native_hooks::base::Game<'_>::native_sprite"
+kind = "RETURN"
+helper = "src/mixins/map.rs"
+bindings = [
+ { name = "drawn", ty = "bool", value = "$value" },
+ { name = "batch", ty = "&mut HudBatch", value = "&mut *batch" },
+ { name = "name", ty = "&str", value = "name" }
+]
+
+[[native.mixin]]
+id = "anti_pause"
+target = "horizon_client::game::pointer_capture::Game<'_>::open_focus_pause"
+kind = "HEAD"
+cancellable = true
+helper = "src/mixins/anti_pause.rs"
+bindings = []
+
+[[native.mixin]]
+id = "menu_clicks"
+target = "horizon_client::game::remote::Game<'_>::remote_handle_input"
+kind = "HEAD"
+helper = "src/mixins/menu_clicks.rs"
+bindings = [{ name = "game", ty = "&mut Game<'_>", value = "&mut *self" }]
